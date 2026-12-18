@@ -2,89 +2,600 @@
 <html lang="uz">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Uy Taom — AI & GPS Buyurtma</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Uy Taom</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { margin: 0; padding: 14px; background: #f5f5f5; color: #222; }
-    h2 { margin: 0 0 12px; font-size: 20px; text-align: center; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-    .tab { flex: 1; padding: 10px; border: none; border-radius: 10px; background: #e0e0e0; font-weight: bold; cursor: pointer; }
-    .tab.active { background: #ff6b00; color: #fff; }
-    .card { background: #fff; padding: 14px; border-radius: 12px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
-    .ai-box { background: #fff4eb; border-left: 4px solid #ff6b00; padding: 12px; border-radius: 10px; margin-bottom: 12px; font-size: 14px; }
-    .loc-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 13px; }
-    .loc-btn { padding: 6px 10px; border: none; border-radius: 8px; background: #222; color: #fff; font-size: 12px; cursor: pointer; }
-    .card h3 { margin: 0 0 4px; font-size: 16px; }
-    .meta { font-size: 13px; color: #666; margin-bottom: 8px; }
-    .price { font-weight: bold; color: #ff6b00; font-size: 15px; }
-    button.btn { width: 100%; padding: 10px; margin-top: 8px; border: none; border-radius: 8px; background: #ff6b00; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; }
-    input, select { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
-    .hidden { display: none; }
-    .badge { display: inline-block; padding: 3px 8px; background: #e6f4ea; color: #137333; border-radius: 6px; font-size: 12px; font-weight: bold; }
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --text: #1f2026;
+      --muted: #6e717a;
+      --border: #e5e7eb;
+      --primary: #7000ff; /* Uzum uslubi */
+      --accent: #ff6b00;
+      --nav-bg: #ffffff;
+      --input-bg: #f2f3f5;
+      --chip-bg: #eceef2;
+    }
+    body.dark {
+      --bg: #121214;
+      --card: #1e1e22;
+      --text: #f3f4f6;
+      --muted: #a1a1aa;
+      --border: #2e2e34;
+      --primary: #9b51ff;
+      --nav-bg: #18181b;
+      --input-bg: #27272c;
+      --chip-bg: #2c2c32;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; padding: 0 0 78px 0; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; }
+
+    /* Yuqori panel */
+    .header { position: sticky; top: 0; z-index: 20; background: var(--card); padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .logo { font-size: 19px; font-weight: 800; color: var(--primary); }
+    .loc-btn { border: none; background: var(--chip-bg); color: var(--text); padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .search-input { width: 100%; border: none; background: var(--input-bg); color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 14px; outline: none; }
+
+    .container { padding: 12px; }
+    .hidden { display: none !important; }
+    h3 { margin: 10px 0 8px; font-size: 16px; }
+
+    /* Kategoriya chiziqlari */
+    .cats-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+    .cats-row::-webkit-scrollbar { display: none; }
+    .cat-chip { flex: 0 0 auto; padding: 8px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .cat-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Oshpazlar gorizontal ro'yxati */
+    .cooks-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+    .cooks-row::-webkit-scrollbar { display: none; }
+    .cook-card { flex: 0 0 155px; background: var(--card); border-radius: 14px; padding: 10px; border: 1px solid var(--border); cursor: pointer; }
+    .cook-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+    .cook-name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cook-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Uzum Market uslubida 2 ustunli taomlar setkasi */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .product-card { background: var(--card); border-radius: 14px; overflow: hidden; border: 1px solid var(--border); display: flex; flex-direction: column; }
+    .product-img { width: 100%; height: 135px; object-fit: cover; background: var(--chip-bg); }
+    .product-body { padding: 8px; display: flex; flex-direction: column; flex: 1; }
+    .product-title { font-size: 13px; font-weight: 600; line-height: 1.25; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .product-meta { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .product-price { font-size: 14px; font-weight: 800; color: var(--text); margin-top: auto; }
+    .add-btn { width: 100%; margin-top: 8px; padding: 8px; border: none; border-radius: 9px; background: var(--primary); color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
+
+    /* Oddiy kartalar */
+    .card { background: var(--card); border-radius: 14px; padding: 14px; border: 1px solid var(--border); margin-bottom: 10px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--input-bg); color: var(--text); font-size: 14px; }
+    .btn { width: 100%; padding: 11px; border: none; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .btn-outline { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer; margin-top: 6px; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; }
+
+    /* Oshpaz lichkasi rasmlari */
+    .lichka-banner { background: linear-gradient(135deg, var(--primary), #a855f7); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+    .lichka-banner h2 { margin: 0 0 4px; font-size: 20px; }
+    .lichka-banner p { margin: 0; font-size: 13px; opacity: 0.9; }
+    .back-btn { border: none; background: rgba(255,255,255,0.22); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+    .preview-img { width: 100%; height: 140px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--border); }
+
+    /* Kategoriya katta kartalari */
+    .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cat-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .cat-box span { display: block; font-size: 26px; margin-bottom: 6px; }
+
+    /* Savat elementi */
+    .cart-item { display: flex; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+    .cart-item img { width: 62px; height: 62px; border-radius: 10px; object-fit: cover; }
+    .qty-box { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+    .qty-btn { width: 26px; height: 26px; border: none; border-radius: 7px; background: var(--chip-bg); color: var(--text); font-weight: 800; cursor: pointer; }
+
+    /* Pastki menyu (Bottom Navigation) */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: var(--nav-bg); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 7px 0 9px; }
+    .nav-item { background: none; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 600; cursor: pointer; position: relative; }
+    .nav-item.active { color: var(--primary); }
+    .nav-item .icon { font-size: 20px; margin-bottom: 2px; }
+    .cart-badge { position: absolute; top: -2px; right: -8px; background: #ff3b30; color: #fff; font-size: 10px; font-weight: 800; border-radius: 10px; padding: 1px 5px; }
+
+    /* Dark mode tugmasi */
+    .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .switch-row:last-child { border-bottom: none; }
+    .badge { display: inline-block; padding: 2px 7px; background: #e6f4ea; color: #137333; border-radius: 6px; font-size: 11px; font-weight: 700; }
   </style>
 </head>
 <body>
 
-  <h2>🍽 Uy Taom</h2>
-
-  <div class="loc-bar">
-    <span id="loc-status">📍 Lokatsiya so‘ralmoqda...</span>
-    <button class="loc-btn" onclick="lokatsiyaAniqlash()">GPSni yangilash</button>
+  <!-- Yuqori qidiruv va lokatsiya -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">🍽 Uy Taom</div>
+      <button id="loc-btn" class="loc-btn" onclick="lokatsiyaniYoqish()">📍 Lokatsiya</button>
+    </div>
+    <input id="search-box" class="search-input" placeholder="Taom yoki oshpaz qidirish..." oninput="qidiruv()" />
   </div>
 
-  <div class="tabs">
-    <button class="tab active" onclick="showTab('mijoz')">🛒 Mijoz</button>
-    <button class="tab" onclick="showTab('oshpaz')">👩‍🍳 Oshpaz</button>
+  <!-- 1. ASOSIY SAHIFA -->
+  <div id="page-home" class="container">
+    <div class="cats-row" id="home-cats"></div>
+
+    <h3>👩‍🍳 Oshpazlar</h3>
+    <div class="cooks-row" id="home-cooks"></div>
+
+    <div class="row-between">
+      <h3 id="home-title">🍲 Barcha taomlar</h3>
+      <span id="taom-count" style="font-size:12px;color:var(--muted);"></span>
+    </div>
+    <div class="grid" id="home-products"></div>
   </div>
 
-  <!-- MIJOZ BO'LIMI -->
-  <div id="mijoz-tab">
-    <div id="ai-tavsiya" class="ai-box">🤖 AI lokatsiyangizga mos taomni tahlil qilmoqda...</div>
-    <div id="taomlar-list">Yuklanmoqda...</div>
+  <!-- 2. KATEGORIYALAR SAHIFASI -->
+  <div id="page-cats" class="container hidden">
+    <h3>📂 Kategoriyalar</h3>
+    <div class="cat-grid">
+      <div class="cat-box" onclick="kategoriyaTanla('Hammasi')"><span>🍽</span>Hammasi</div>
+      <div class="cat-box" onclick="kategoriyaTanla('Milliy taomlar')"><span>🍲</span>Milliy taomlar</div>
+      <div class="cat-box" onclick="kategoriyaTanla('Shirinliklar')"><span>🎂</span>Shirinliklar</div>
+      <div class="cat-box" onclick="kategoriyaTanla('Somsa va xamirli')"><span>🥟</span>Somsa va xamirli</div>
+      <div class="cat-box" onclick="kategoriyaTanla('Salatlar')"><span>🥗</span>Salatlar</div>
+      <div class="cat-box" onclick="kategoriyaTanla('Ichimliklar')"><span>🥤</span>Ichimliklar</div>
+      <div class="cat-box" onclick="kategoriyaTanla('Yarim tayyor')"><span>❄️</span>Yarim tayyor</div>
+    </div>
   </div>
 
-  <!-- OSHPAZ BO'LIMI -->
-  <div id="oshpaz-tab" class="hidden">
-    <div class="card">
-      <h3>➕ Yangi taom qo‘shish</h3>
-      <input id="t-nomi" placeholder="Taom nomi (masalan: Chuchvara)" />
-      <input id="t-narx" type="number" placeholder="Narxi (so'mda)" />
-      <input id="t-oshpaz" placeholder="Ismingiz" />
-      <select id="t-viloyat">
-        <option>Toshkent</option>
-        <option>Samarqand</option>
-        <option>Farg'ona</option>
-        <option>Andijon</option>
-        <option>Namangan</option>
-        <option>Buxoro</option>
-        <option>Xorazm</option>
-        <option>Qashqadaryo</option>
-        <option>Surxondaryo</option>
-        <option>Navoiy</option>
-        <option>Jizzax</option>
-        <option>Sirdaryo</option>
-      </select>
-      <button class="btn" onclick="taomQoshish()">Saqlash</button>
+  <!-- 3. OSHPAZ LICHKASI (oshpaz bosilganda ochiladi, pishirgan narsalar rasmi bilan) -->
+  <div id="page-cook" class="container hidden">
+    <div class="lichka-banner">
+      <button class="back-btn" onclick="openPage('home')">← Orqaga</button>
+      <h2 id="cook-page-name"></h2>
+      <p id="cook-page-info"></p>
     </div>
 
-    <h3>📦 Tushgan buyurtmalar</h3>
-    <div id="buyurtmalar-list">Hozircha buyurtma yo'q.</div>
+    <!-- Agar bu o'zining lichkasi bo'lsa rasm bilan taom qo'shish tugmasi chiqadi -->
+    <div id="cook-owner-box" class="card hidden">
+      <h3>➕ Pishirgan taomingizni joylang</h3>
+      <input id="t-nomi" placeholder="Taom nomi (masalan: Chuchvara)" />
+      <input id="t-narx" type="number" placeholder="Narxi (so'mda)" />
+      <select id="t-kat">
+        <option>Milliy taomlar</option>
+        <option>Shirinliklar</option>
+        <option>Somsa va xamirli</option>
+        <option>Salatlar</option>
+        <option>Ichimliklar</option>
+        <option>Yarim tayyor</option>
+      </select>
+      <textarea id="t-tavsif" rows="2" placeholder="Qisqacha tavsif (tarkibi, og‘irligi...)"></textarea>
+      <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">📷 Taom rasmini tanlang:</label>
+      <input id="t-rasm-file" type="file" accept="image/*" onchange="rasmYuklash(event)" />
+      <img id="t-rasm-preview" class="preview-img hidden" />
+      <button class="btn" onclick="taomQoshish()">Joylashtirish</button>
+    </div>
+
+    <h3>📸 Pishirgan taomlari (rasmlari bilan)</h3>
+    <div class="grid" id="cook-products"></div>
   </div>
+
+  <!-- 4. SAVAT SAHIFASI -->
+  <div id="page-cart" class="container hidden">
+    <h3>🛒 Savat</h3>
+    <div id="cart-list"></div>
+
+    <div id="cart-checkout" class="card hidden">
+      <input id="promo-input" placeholder="Promokod (masalan: UYTAOM — 10% chegirma)" oninput="renderCart()" />
+      <input id="c-ism" placeholder="Ismingiz" />
+      <input id="c-tel" placeholder="Telefon (+998...)" />
+      <input id="c-manzil" placeholder="Yetkazib berish manzili" />
+      <input id="c-izoh" placeholder="Izoh (masalan: soat 19:00 da yetkazing)" />
+      <div class="row-between" style="margin:8px 0;font-size:14px;">
+        <span>Chegirma:</span><span id="cart-discount" style="color:#16a34a;font-weight:700;">0 so'm</span>
+      </div>
+      <div class="row-between" style="margin:8px 0;font-size:16px;font-weight:800;">
+        <span>Jami to‘lov:</span><span id="cart-total">0 so'm</span>
+      </div>
+      <button class="btn" onclick="buyurtmaYuborish()">Buyurtmani rasmiylashtirish</button>
+    </div>
+  </div>
+
+  <!-- 5. PROFIL VA SOZLAMALAR -->
+  <div id="page-profile" class="container hidden">
+    <div class="card">
+      <h3 style="margin-top:0;">👤 Profil</h3>
+      <div id="profile-status" style="font-size:13px;color:var(--muted);">Mehmon sifatida kirgansiz</div>
+      <button id="my-cook-btn" class="btn hidden" style="margin-top:10px;" onclick="meningLichkamgaOtish()">👩‍🍳 Mening oshpaz lichkam</button>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">⚙️ Sozlamalar</h3>
+      <div class="switch-row">
+        <span>🌙 Qora / Oq fon</span>
+        <button class="loc-btn" id="theme-btn" onclick="mavzuAlmashtirish()">Oq fon</button>
+      </div>
+      <div class="switch-row">
+        <span>📍 GPS lokatsiya</span>
+        <button class="loc-btn" onclick="lokatsiyaniYoqish()">Yoqish</button>
+      </div>
+    </div>
+
+    <!-- Sozlamalarda Oshpaz bo'lish -->
+    <div class="card" id="become-cook-box">
+      <h3 style="margin-top:0;">👩‍🍳 Oshpaz bo‘lish</h3>
+      <input id="o-ism" placeholder="Ismingiz yoki oshxona nomi" />
+      <input id="o-tel" placeholder="Telefon (+998901234567)" />
+      <input id="o-mutaxassislik" placeholder="Nimalar pishirasiz? (Osh, manti, tort...)" />
+      <select id="o-viloyat">
+        <option>Toshkent</option><option>Samarqand</option><option>Farg'ona</option>
+        <option>Andijon</option><option>Namangan</option><option>Buxoro</option>
+        <option>Xorazm</option><option>Qashqadaryo</option><option>Surxondaryo</option>
+        <option>Navoiy</option><option>Jizzax</option><option>Sirdaryo</option>
+      </select>
+      <button class="btn" onclick="oshpazRoyxatdanOtish()">Oshpaz bo‘lib ro‘yxatdan o‘tish</button>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">📦 So‘nggi buyurtmalar</h3>
+      <div id="orders-list" style="font-size:13px;color:var(--muted);">Yuklanmoqda...</div>
+    </div>
+  </div>
+
+  <!-- PASTKI MENYU (Uzum Market uslubida) -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="openPage('home')">
+      <span class="icon">🏠</span>Asosiy
+    </button>
+    <button class="nav-item" id="nav-cats" onclick="openPage('cats')">
+      <span class="icon">📂</span>Kategoriya
+    </button>
+    <button class="nav-item" id="nav-cart" onclick="openPage('cart')">
+      <span class="icon">🛒</span>Savat
+      <span id="cart-badge" class="cart-badge hidden">0</span>
+    </button>
+    <button class="nav-item" id="nav-profile" onclick="openPage('profile')">
+      <span class="icon">👤</span>Profil
+    </button>
+  </nav>
 
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) tg.expand();
 
+    const KATEGORIYALAR = ["Hammasi", "Milliy taomlar", "Shirinliklar", "Somsa va xamirli", "Salatlar", "Ichimliklar", "Yarim tayyor"];
+    let tanlanganKat = "Hammasi";
+    let barchaOshpazlar = [];
+    let barchaTaomlar = [];
     let foydalanuvchiLokatsiya = null;
+    let tanlanganRasmBase64 = "";
+    let ochilganOshpaz = null;
+    let joriyOshpaz = JSON.parse(localStorage.getItem('joriyOshpaz') || 'null');
+    let savat = JSON.parse(localStorage.getItem('uyTaomSavat') || '[]');
 
-    function showTab(name) {
-      document.getElementById('mijoz-tab').classList.toggle('hidden', name !== 'mijoz');
-      document.getElementById('oshpaz-tab').classList.toggle('hidden', name !== 'oshpaz');
-      const tabs = document.querySelectorAll('.tab');
-      tabs[0].classList.toggle('active', name === 'mijoz');
-      tabs[1].classList.toggle('active', name === 'oshpaz');
-      if (name === 'mijoz') {
-        if (foydalanuvchiLokatsiya) {
-          lokatsiyaYuborish(foydalanuvchiLok
+    // Qora / Oq fonni eslab qolish
+    if (localStorage.getItem('uyTaomTheme') === 'dark') {
+      document.body.classList.add('dark');
+    }
+    function mavzuTugmasiniYangilash() {
+      document.getElementById('theme-btn').textContent =
+        document.body.classList.contains('dark') ? 'Qora fon' : 'Oq fon';
+    }
+    function mavzuAlmashtirish() {
+      document.body.classList.toggle('dark');
+      localStorage.setItem('uyTaomTheme', document.body.classList.contains('dark') ? 'dark' : 'light');
+      mavzuTugmasiniYangilash();
+    }
+
+    function openPage(name) {
+      ['home', 'cats', 'cook', 'cart', 'profile'].forEach(p => {
+        document.getElementById('page-' + p).classList.toggle('hidden', p !== name);
+      });
+      ['home', 'cats', 'cart', 'profile'].forEach(p => {
+        document.getElementById('nav-' + p).classList.toggle('active', p === name);
+      });
+      if (name === 'cart') renderCart();
+      if (name === 'profile') { profilniYangilash(); loadBuyurtmalar(); }
+      window.scrollTo(0, 0);
+    }
+
+    function lokatsiyaniYoqish() {
+      const btn = document.getElementById('loc-btn');
+      if (!navigator.geolocation) return alert("Qurilmada GPS qo‘llab-quvvatlanmaydi");
+      btn.textContent = "⏳ Aniqlanmoqda...";
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          foydalanuvchiLokatsiya = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          const res = await fetch('/api/lokatsiya', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(foydalanuvchiLokatsiya)
+          });
+          const data = await res.json();
+          btn.textContent = "📍 " + data.aniqlanganViloyat;
+          barchaOshpazlar = data.oshpazlar || [];
+          barchaTaomlar = data.taomlar || [];
+          renderHome();
+        },
+        () => { btn.textContent = "📍 Lokatsiya"; alert("Lokatsiya ruxsati berilmadi."); },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    async function malumotlarniYuklash() {
+      const [oRes, tRes] = await Promise.all([fetch('/api/oshpazlar'), fetch('/api/taomlar')]);
+      barchaOshpazlar = await oRes.json();
+      barchaTaomlar = await tRes.json();
+      renderHome();
+      if (ochilganOshpaz) renderCookPage(ochilganOshpaz);
+    }
+
+    function renderHome() {
+      // Kategoriya chiplari
+      document.getElementById('home-cats').innerHTML = KATEGORIYALAR.map(k =>
+        `<button class="cat-chip ${k === tanlanganKat ? 'active' : ''}" onclick="kategoriyaTanla('${k}')">${k}</button>`
+      ).join('');
+
+      // Oshpazlar
+      document.getElementById('home-cooks').innerHTML = barchaOshpazlar.map(o => `
+        <div class="cook-card" onclick="oshpazLichkasiniOchish(${o.id})">
+          <div class="cook-avatar">${o.ism.charAt(0).toUpperCase()}</div>
+          <div class="cook-name">${o.ism}</div>
+          <div class="cook-sub">⭐ ${o.reyting || '5.0'} • ${o.viloyat}</div>
+          <div class="cook-sub">${o.mutaxassislik}</div>
+        </div>
+      `).join('');
+
+      qidiruv();
+    }
+
+    function kategoriyaTanla(k) {
+      tanlanganKat = k;
+      document.getElementById('home-title').textContent = k === 'Hammasi' ? '🍲 Barcha taomlar' : `🍲 ${k}`;
+      openPage('home');
+      renderHome();
+    }
+
+    function qidiruv() {
+      const q = (document.getElementById('search-box').value || '').toLowerCase().trim();
+      const filtered = barchaTaomlar.filter(t => {
+        const katMos = tanlanganKat === 'Hammasi' || t.kategoriya === tanlanganKat;
+        const textMos = !q || t.nomi.toLowerCase().includes(q) || (t.oshpaz || '').toLowerCase().includes(q);
+        return katMos && textMos;
+      });
+      document.getElementById('taom-count').textContent = `${filtered.length} ta`;
+      document.getElementById('home-products').innerHTML = filtered.length
+        ? filtered.map(productCardHTML).join('')
+        : `<div class="card" style="grid-column:1/3;text-align:center;">Bu bo‘limda taom topilmadi.</div>`;
+    }
+
+    function productCardHTML(t) {
+      return `
+        <div class="product-card">
+          <img class="product-img" src="${t.rasm}" alt="${t.nomi}" />
+          <div class="product-body">
+            <div class="product-title">${t.nomi}</div>
+            <div class="product-meta">⭐ ${t.reyting || '5.0'} • ${t.oshpaz}${typeof t.masofaKm === 'number' ? ` • ${t.masofaKm} km` : ''}</div>
+            <div class="product-price">${Number(t.narx).toLocaleString()} so'm</div>
+            <button class="add-btn" onclick="savatgaQoshish(${t.id})">Savatga</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function oshpazLichkasiniOchish(id) {
+      const o = barchaOshpazlar.find(x => x.id === id);
+      if (!o) return;
+      ochilganOshpaz = o;
+      renderCookPage(o);
+      openPage('cook');
+    }
+
+    function meningLichkamgaOtish() {
+      if (!joriyOshpaz) return;
+      ochilganOshpaz = joriyOshpaz;
+      renderCookPage(joriyOshpaz);
+      openPage('cook');
+    }
+
+    function renderCookPage(o) {
+      document.getElementById('cook-page-name').textContent = `👩‍🍳 ${o.ism}`;
+      document.getElementById('cook-page-info').textContent = `📍 ${o.viloyat} • 📞 ${o.telefon} • ⭐ ${o.reyting || '5.0'} • ${o.mutaxassislik}`;
+      const isOwner = joriyOshpaz && (joriyOshpaz.id === o.id || joriyOshpaz.ism === o.ism);
+      document.getElementById('cook-owner-box').classList.toggle('hidden', !isOwner);
+
+      const list = barchaTaomlar.filter(t => t.oshpazId === o.id || t.oshpaz.toLowerCase() === o.ism.toLowerCase());
+      document.getElementById('cook-products').innerHTML = list.length
+        ? list.map(productCardHTML).join('')
+        : `<div class="card" style="grid-column:1/3;text-align:center;">Bu oshpaz hali rasm va taom joylamagan.</div>`;
+    }
+
+    // Telefondan rasm tanlanganda siqib tayyorlash
+    function rasmYuklash(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 700;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          tanlanganRasmBase64 = canvas.toDataURL('image/jpeg', 0.72);
+          const prev = document.getElementById('t-rasm-preview');
+          prev.src = tanlanganRasmBase64;
+          prev.classList.remove('hidden');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function taomQoshish() {
+      const nomi = document.getElementById('t-nomi').value;
+      const narx = document.getElementById('t-narx').value;
+      const kategoriya = document.getElementById('t-kat').value;
+      const tavsif = document.getElementById('t-tavsif').value;
+      if (!nomi || !narx) return alert("Taom nomi va narxini kiriting!");
+      if (!joriyOshpaz) return alert("Avval Profil → Oshpaz bo‘lish orqali ro‘yxatdan o‘ting!");
+
+      await fetch('/api/taomlar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nomi, narx, kategoriya, tavsif,
+          rasm: tanlanganRasmBase64,
+          oshpazId: joriyOshpaz.id,
+          oshpaz: joriyOshpaz.ism,
+          viloyat: joriyOshpaz.viloyat,
+          lat: foydalanuvchiLokatsiya?.lat,
+          lon: foydalanuvchiLokatsiya?.lon
+        })
+      });
+      document.getElementById('t-nomi').value = '';
+      document.getElementById('t-narx').value = '';
+      document.getElementById('t-tavsif').value = '';
+      document.getElementById('t-rasm-preview').classList.add('hidden');
+      tanlanganRasmBase64 = '';
+      alert("✅ Taom rasmi bilan joylandi!");
+      await malumotlarniYuklash();
+    }
+
+    async function oshpazRoyxatdanOtish() {
+      const ism = document.getElementById('o-ism').value;
+      const telefon = document.getElementById('o-tel').value;
+      const mutaxassislik = document.getElementById('o-mutaxassislik').value;
+      const viloyat = document.getElementById('o-viloyat').value;
+      if (!ism || !telefon) return alert("Ism va telefon raqamingizni kiriting!");
+
+      const res = await fetch('/api/oshpazlar/royxat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ism, telefon, mutaxassislik, viloyat, lat: foydalanuvchiLokatsiya?.lat, lon: foydalanuvchiLokatsiya?.lon })
+      });
+      joriyOshpaz = await res.json();
+      localStorage.setItem('joriyOshpaz', JSON.stringify(joriyOshpaz));
+      await malumotlarniYuklash();
+      profilniYangilash();
+      meningLichkamgaOtish();
+    }
+
+    function profilniYangilash() {
+      const status = document.getElementById('profile-status');
+      const btn = document.getElementById('my-cook-btn');
+      if (joriyOshpaz) {
+        status.textContent = `Oshpaz: ${joriyOshpaz.ism} (${joriyOshpaz.viloyat})`;
+        btn.classList.remove('hidden');
+      } else {
+        status.textContent = "Mehmon sifatida kirgansiz";
+        btn.classList.add('hidden');
+      }
+      mavzuTugmasiniYangilash();
+    }
+
+    // Savat logikasi
+    function savatgaQoshish(id) {
+      const t = barchaTaomlar.find(x => x.id === id);
+      if (!t) return;
+      const bor = savat.find(x => x.id === id);
+      if (bor) bor.soni += 1;
+      else savat.push({ id: t.id, nomi: t.nomi, narx: t.narx, rasm: t.rasm, oshpaz: t.oshpaz, soni: 1 });
+      localStorage.setItem('uyTaomSavat', JSON.stringify(savat));
+      savatBelgisi();
+    }
+    function savatSoni(id, delta) {
+      const bor = savat.find(x => x.id === id);
+      if (!bor) return;
+      bor.soni += delta;
+      if (bor.soni <= 0) savat = savat.filter(x => x.id !== id);
+      localStorage.setItem('uyTaomSavat', JSON.stringify(savat));
+      savatBelgisi();
+      renderCart();
+    }
+    function savatBelgisi() {
+      const jami = savat.reduce((s, x) => s + x.soni, 0);
+      const b = document.getElementById('cart-badge');
+      b.textContent = jami;
+      b.classList.toggle('hidden', jami === 0);
+    }
+    function renderCart() {
+      const list = document.getElementById('cart-list');
+      const box = document.getElementById('cart-checkout');
+      if (!savat.length) {
+        list.innerHTML = `<div class="card" style="text-align:center;">Savatingiz bo‘sh.</div>`;
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      list.innerHTML = savat.map(i => `
+        <div class="cart-item">
+          <img src="${i.rasm}" />
+          <div style="flex:1;">
+            <div style="font-size:13px;font-weight:700;">${i.nomi}</div>
+            <div style="font-size:12px;color:var(--muted);">${Number(i.narx).toLocaleString()} so'm</div>
+            <div class="qty-box">
+              <button class="qty-btn" onclick="savatSoni(${i.id}, -1)">-</button>
+              <span style="font-weight:700;">${i.soni}</span>
+              <button class="qty-btn" onclick="savatSoni(${i.id}, 1)">+</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const subtotal = savat.reduce((s, x) => s + x.narx * x.soni, 0);
+      const promo = (document.getElementById('promo-input').value || '').trim().toUpperCase();
+      const chegirma = promo === 'UYTAOM' ? Math.round(subtotal * 0.1) : 0;
+      document.getElementById('cart-discount').textContent = `-${chegirma.toLocaleString()} so'm`;
+      document.getElementById('cart-total').textContent = `${(subtotal - chegirma).toLocaleString()} so'm`;
+    }
+
+    async function buyurtmaYuborish() {
+      const telefon = document.getElementById('c-tel').value;
+      const manzil = document.getElementById('c-manzil').value;
+      if (!telefon || !manzil) return alert("Telefon va manzilni kiriting!");
+      const subtotal = savat.reduce((s, x) => s + x.narx * x.soni, 0);
+      const promo = (document.getElementById('promo-input').value || '').trim().toUpperCase();
+      const chegirma = promo === 'UYTAOM' ? Math.round(subtotal * 0.1) : 0;
+
+      await fetch('/api/buyurtma', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: savat,
+          jamiSumma: subtotal - chegirma,
+          chegirma,
+          promokod: promo,
+          mijozIsmi: document.getElementById('c-ism').value || 'Mijoz',
+          telefon, manzil,
+          izoh: document.getElementById('c-izoh').value,
+          lat: foydalanuvchiLokatsiya?.lat,
+          lon: foydalanuvchiLokatsiya?.lon
+        })
+      });
+      savat = [];
+      localStorage.setItem('uyTaomSavat', '[]');
+      savatBelgisi();
+      renderCart();
+      alert("✅ Buyurtmangiz qabul qilindi!");
+    }
+
+    async function loadBuyurtmalar() {
+      const res = await fetch('/api/buyurtmalar');
+      const data = await res.json();
+      const box = document.getElementById('orders-list');
+      if (!data.length) return (box.innerHTML = "Hozircha buyurtma yo‘q.");
+      box.innerHTML = data.map(b => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--border);">
+          <div><b>${b.mijozIsmi}</b> • ${b.telefon} <span class="badge">${b.holat}</span></div>
+          <div>${b.manzil} ${b.izoh ? `(${b.izoh})` : ''}</div>
+          <div style="font-weight:700;">${Number(b.jamiSumma).toLocaleString()} so'm</div>
+        </div>
+      `).join('');
+    }
+
+    mavzuTugmasiniYangilash();
+    savatBelgisi();
+    profilniYangilash();
+    malumotlarniYuklash();
+  </script>
+</body>
+</html>
