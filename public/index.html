@@ -1,1 +1,90 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Uy Taom — AI & GPS Buyurtma</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { margin: 0; padding: 14px; background: #f5f5f5; color: #222; }
+    h2 { margin: 0 0 12px; font-size: 20px; text-align: center; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab { flex: 1; padding: 10px; border: none; border-radius: 10px; background: #e0e0e0; font-weight: bold; cursor: pointer; }
+    .tab.active { background: #ff6b00; color: #fff; }
+    .card { background: #fff; padding: 14px; border-radius: 12px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .ai-box { background: #fff4eb; border-left: 4px solid #ff6b00; padding: 12px; border-radius: 10px; margin-bottom: 12px; font-size: 14px; }
+    .loc-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 13px; }
+    .loc-btn { padding: 6px 10px; border: none; border-radius: 8px; background: #222; color: #fff; font-size: 12px; cursor: pointer; }
+    .card h3 { margin: 0 0 4px; font-size: 16px; }
+    .meta { font-size: 13px; color: #666; margin-bottom: 8px; }
+    .price { font-weight: bold; color: #ff6b00; font-size: 15px; }
+    button.btn { width: 100%; padding: 10px; margin-top: 8px; border: none; border-radius: 8px; background: #ff6b00; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; }
+    input, select { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
+    .hidden { display: none; }
+    .badge { display: inline-block; padding: 3px 8px; background: #e6f4ea; color: #137333; border-radius: 6px; font-size: 12px; font-weight: bold; }
+  </style>
+</head>
+<body>
 
+  <h2>🍽 Uy Taom</h2>
+
+  <div class="loc-bar">
+    <span id="loc-status">📍 Lokatsiya so‘ralmoqda...</span>
+    <button class="loc-btn" onclick="lokatsiyaAniqlash()">GPSni yangilash</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('mijoz')">🛒 Mijoz</button>
+    <button class="tab" onclick="showTab('oshpaz')">👩‍🍳 Oshpaz</button>
+  </div>
+
+  <!-- MIJOZ BO'LIMI -->
+  <div id="mijoz-tab">
+    <div id="ai-tavsiya" class="ai-box">🤖 AI lokatsiyangizga mos taomni tahlil qilmoqda...</div>
+    <div id="taomlar-list">Yuklanmoqda...</div>
+  </div>
+
+  <!-- OSHPAZ BO'LIMI -->
+  <div id="oshpaz-tab" class="hidden">
+    <div class="card">
+      <h3>➕ Yangi taom qo‘shish</h3>
+      <input id="t-nomi" placeholder="Taom nomi (masalan: Chuchvara)" />
+      <input id="t-narx" type="number" placeholder="Narxi (so'mda)" />
+      <input id="t-oshpaz" placeholder="Ismingiz" />
+      <select id="t-viloyat">
+        <option>Toshkent</option>
+        <option>Samarqand</option>
+        <option>Farg'ona</option>
+        <option>Andijon</option>
+        <option>Namangan</option>
+        <option>Buxoro</option>
+        <option>Xorazm</option>
+        <option>Qashqadaryo</option>
+        <option>Surxondaryo</option>
+        <option>Navoiy</option>
+        <option>Jizzax</option>
+        <option>Sirdaryo</option>
+      </select>
+      <button class="btn" onclick="taomQoshish()">Saqlash</button>
+    </div>
+
+    <h3>📦 Tushgan buyurtmalar</h3>
+    <div id="buyurtmalar-list">Hozircha buyurtma yo'q.</div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) tg.expand();
+
+    let foydalanuvchiLokatsiya = null;
+
+    function showTab(name) {
+      document.getElementById('mijoz-tab').classList.toggle('hidden', name !== 'mijoz');
+      document.getElementById('oshpaz-tab').classList.toggle('hidden', name !== 'oshpaz');
+      const tabs = document.querySelectorAll('.tab');
+      tabs[0].classList.toggle('active', name === 'mijoz');
+      tabs[1].classList.toggle('active', name === 'oshpaz');
+      if (name === 'mijoz') {
+        if (foydalanuvchiLokatsiya) {
+          lokatsiyaYuborish(foydalanuvchiLok
